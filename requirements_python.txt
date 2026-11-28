@@ -5,6 +5,7 @@ statsmodels==0.14.6
 scikit-learn==1.8.0
 matplotlib==3.10.8
 seaborn==0.13.2
+Pillow==13.0.0
 networkx==3.6.1
 gseapy==1.1.11
 

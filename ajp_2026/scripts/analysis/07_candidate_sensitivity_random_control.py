@@ -56,6 +56,13 @@ SENSITIVITY_SIGNATURES = {
 }
 
 
+def filter_gse175759_meta(meta: pd.DataFrame) -> pd.DataFrame:
+    """Apply the source-annotated technical-outlier exclusion consistently."""
+    if "technical_outlier" not in meta.columns:
+        return meta.copy()
+    return meta[meta["technical_outlier"].astype(str).str.lower().eq("no")].copy()
+
+
 def zscore_rows(mat: pd.DataFrame) -> pd.DataFrame:
     mean = mat.mean(axis=1)
     sd = mat.std(axis=1, ddof=0).replace(0, np.nan)
@@ -114,6 +121,7 @@ def group_result(control: pd.Series, dkd: pd.Series) -> tuple[int, int, float, f
 
 def analyse_scores(g175_scores: pd.DataFrame, g175_meta: pd.DataFrame, g301_scores: pd.DataFrame, g301_meta: pd.DataFrame) -> pd.DataFrame:
     rows = []
+    g175_meta = filter_gse175759_meta(g175_meta)
     g175 = g175_scores.merge(g175_meta, left_on="sample_id", right_on="gsm", how="left")
     for sig, sub in g175.groupby("signature"):
         n, rho, p = spearman_result(sub["score"], sub["egfr_ckd_epi"])
@@ -186,6 +194,8 @@ def run_random_controls(
     n_perm: int = N_PERMUTATIONS,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     rng = np.random.default_rng(RNG_SEED + (1 if dataset == "GSE30122" else 0))
+    if dataset == "GSE175759":
+        meta = filter_gse175759_meta(meta)
     target = step06.clean_gene_list(PRIMARY_GENES)
     _, candidates_by_target, present_targets = expression_bins(expr, target)
     observed_score = score_gene_set(z, target)

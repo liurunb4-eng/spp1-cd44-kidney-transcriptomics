@@ -42,4 +42,8 @@ AJP 2026 deposition validation: PASS
 
 ## Versioning
 
-The intended GitHub release for this additive deposition is `v2.0.0-ajp`. The release and its archival DOI should be cited in the final manuscript Code availability statement once created.
+The original additive deposition was released as `v2.0.0-ajp`. The comparative
+veterinary workflow was released as `v2.2.0-comparative-veterinary`. Release
+`v2.2.1-comparative-veterinary` applies the same three-sample technical-outlier
+exclusion to the GSE175759 Figure 1 audit and clinical workflow (n = 87) and
+refreshes the corresponding Figure 1 source tables and matched-random nulls.

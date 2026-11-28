@@ -18,6 +18,14 @@ feline CKD. It provides a portable input manifest, versioned numerical outputs,
 figure source data, robustness tests, and the complete R workflow. See
 [`comparative_veterinary_2026/README.md`](comparative_veterinary_2026/README.md).
 
+## 2026-11-28 GSE175759 consistency correction
+
+Release `v2.2.1-comparative-veterinary` aligns the Figure 1 candidate audit with
+the clinical workflow by applying the same source-annotated technical-outlier
+exclusion to both analyses. The corrected GSE175759 audit uses 87 samples
+(Spearman rho = -0.256, P = 0.0166; matched-random empirical directional
+P = 0.0002). No gene definition or downstream dataset was changed.
+
 ## Scope
 
 The repository supports the reported secondary analyses of public datasets, including:

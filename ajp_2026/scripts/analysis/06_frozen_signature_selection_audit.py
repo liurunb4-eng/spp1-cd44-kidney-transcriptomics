@@ -294,6 +294,8 @@ def group_result(control: pd.Series, dkd: pd.Series) -> tuple[int, int, float, f
 
 
 def analyse_gse175759(scores: pd.DataFrame, meta: pd.DataFrame) -> pd.DataFrame:
+    if "technical_outlier" in meta.columns:
+        meta = meta[meta["technical_outlier"].astype(str).str.lower().eq("no")].copy()
     merged = scores.merge(meta, left_on="sample_id", right_on="gsm", how="left")
     rows = []
     for sig, sub in merged.groupby("signature"):

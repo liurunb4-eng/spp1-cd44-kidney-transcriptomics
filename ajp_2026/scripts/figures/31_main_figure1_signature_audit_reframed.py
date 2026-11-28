@@ -6,6 +6,7 @@ import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+from PIL import Image
 
 OUTDIR = Path(os.environ.get("AJP_WORKDIR", Path(__file__).resolve().parents[2] / "work"))
 OUTDIR.mkdir(parents=True, exist_ok=True)
@@ -103,6 +104,9 @@ for sig in component_order:
 comp_plot = pd.DataFrame(mat_rows)
 comp_plot.to_csv(OUTDIR / "31_main_figure1_panelE_component_source_data.csv", index=False, encoding="utf-8-sig")
 
+summary1 = null_summary[(null_summary["dataset"].str.strip() == "GSE175759") & (null_summary["analysis"] == "eGFR_spearman_all_samples")].iloc[0]
+summary2 = null_summary[(null_summary["dataset"].str.strip() == "GSE30122") & (null_summary["analysis"] == "primary_tubules_DKD_minus_control")].iloc[0]
+
 
 def panel_label(ax, label):
     ax.text(-0.08, 1.06, label, transform=ax.transAxes, fontsize=10, fontweight="bold", ha="left", va="top")
@@ -135,6 +139,8 @@ def plot_null(ax, dataset, analysis, observed, empirical_p, direction, title, xl
     ax.set_xlabel(xlabel)
     ax.set_ylabel("Random sets")
     ax.grid(axis="y", color=COL_LIGHT, lw=0.6)
+    ymin, ymax = ax.get_ylim()
+    ax.set_ylim(ymin, ymax * 1.10)
 
 fig = plt.figure(figsize=(7.35, 7.55))
 gs = fig.add_gridspec(3, 2, height_ratios=[0.95, 1.05, 1.15], width_ratios=[1.05, 1.0], hspace=0.58, wspace=0.38)
@@ -150,7 +156,21 @@ panel_label(axA, "A")
 axA.set_title("Candidate definition and robustness audit", loc="left", fontsize=8.5, fontweight="bold", pad=2)
 draw_box(axA, (0.02, 0.22), 0.22, 0.48, "Biological scope\ntubular injury/stress\nmatrix remodeling\ninflammatory sensors", "#F1F3F5", "#8A8F98")
 draw_box(axA, (0.29, 0.22), 0.22, 0.48, "Frozen 10-gene candidate\nHAVCR1, LCN2, VCAM1, CLU\nCOL1A1, FN1, ACTA2\nTGFB1, TLR4, NLRP3", "#FFF3E8", COL_NEW)
-draw_box(axA, (0.56, 0.22), 0.19, 0.48, "Robustness audit\neGFR rho=-0.227\ntubule delta=0.789\nemp. P=0.0002 / 0.0014", "#EAF4FB", COL_INJ)
+draw_box(
+    axA,
+    (0.56, 0.22),
+    0.19,
+    0.48,
+    (
+        "Robustness audit\n"
+        f"eGFR rho={float(summary1['observed_stat']):.3f}\n"
+        f"tubule Δscore={float(summary2['observed_stat']):.3f}\n"
+        f"emp. P={float(summary1['empirical_directional_p']):.4g} / "
+        f"{float(summary2['empirical_directional_p']):.4g}"
+    ),
+    "#EAF4FB",
+    COL_INJ,
+)
 draw_box(axA, (0.80, 0.22), 0.18, 0.48, "Interpretation\ninjury/CLU-dominant\ntubulointerstitial\nremodeling context", "#EAF6EF", COL_GREEN)
 for start, end in [((0.245, 0.46), (0.285, 0.46)), ((0.515, 0.46), (0.555, 0.46)), ((0.755, 0.46), (0.795, 0.46))]:
     axA.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=10, lw=1.0, color="#333333"))
@@ -176,7 +196,7 @@ for _, r in plot_cand.iterrows():
     axB.scatter(r["gse175759_rho"], r["gse30122_primary_tubule_delta"], s=size, color=color, edgecolor="white", linewidth=0.6, zorder=z)
 label_offsets = {
     candidate_name: (0.012, 0.08),
-    "human_tubular_injury_without_SPP1_CD44": (-0.052, -0.04),
+    "human_tubular_injury_without_SPP1_CD44": (0.012, 0.04),
     "fibrosis_ecm_reference": (0.010, 0.05),
     "inflammation_reference": (-0.030, -0.20),
     "SPP1_CD44_anchor": (0.012, 0.10),
@@ -188,19 +208,17 @@ for sig, (dx, dy) in label_offsets.items():
     r = r.iloc[0]
     axB.text(r["gse175759_rho"] + dx, r["gse30122_primary_tubule_delta"] + dy, label_map.get(sig, sig), fontsize=5.8, color="#222222")
 axB.set_xlabel("GSE175759 Spearman rho vs eGFR\n(more negative = higher score with lower eGFR)")
-axB.set_ylabel("GSE30122 DKD-control delta\nprimary tubules")
+axB.set_ylabel("GSE30122 DKD-control Δscore\nprimary tubules")
 axB.set_title("Candidate and reference signatures across human contexts", loc="left", fontsize=8, fontweight="bold")
 axB.set_xlim(-0.32, 0.02)
 axB.set_ylim(-0.62, 1.88)
 axB.grid(color=COL_LIGHT, lw=0.6)
 
 # C/D
-summary1 = null_summary[(null_summary["dataset"].str.strip() == "GSE175759") & (null_summary["analysis"] == "eGFR_spearman_all_samples")].iloc[0]
 panel_label(axC, "C")
 plot_null(axC, "GSE175759", "eGFR_spearman_all_samples", float(summary1["observed_stat"]), float(summary1["empirical_directional_p"]), str(summary1["direction_tested"]), "Expression-matched control: eGFR association", "Spearman rho vs eGFR")
-summary2 = null_summary[(null_summary["dataset"].str.strip() == "GSE30122") & (null_summary["analysis"] == "primary_tubules_DKD_minus_control")].iloc[0]
 panel_label(axD, "D")
-plot_null(axD, "GSE30122", "primary_tubules_DKD_minus_control", float(summary2["observed_stat"]), float(summary2["empirical_directional_p"]), str(summary2["direction_tested"]), "Expression-matched control: DKD primary tubules", "DKD-control delta")
+plot_null(axD, "GSE30122", "primary_tubules_DKD_minus_control", float(summary2["observed_stat"]), float(summary2["empirical_directional_p"]), str(summary2["direction_tested"]), "Expression-matched control: DKD primary tubules", "DKD-control Δscore")
 
 # E
 panel_label(axE, "E")
@@ -231,7 +249,7 @@ cbar.set_label("Support for candidate direction", fontsize=6.5)
 cbar.ax.tick_params(labelsize=6)
 
 fig.suptitle("Figure 1. Signature definition and robustness audit", x=0.01, y=0.995, ha="left", fontsize=10, fontweight="bold")
-fig.text(0.01, 0.008, "Scores are mean gene-wise z scores. Random controls are expression-matched 10-gene sets. Negative rho means higher score with lower eGFR; positive delta means higher score in DKD.", ha="left", va="bottom", fontsize=6.3, color="#555555")
+fig.text(0.01, 0.008, "Scores are mean gene-wise z scores. Random controls are expression-matched 10-gene sets. Negative rho means higher score with lower eGFR; positive Δscore means higher score in DKD.", ha="left", va="bottom", fontsize=6.3, color="#555555")
 fig.subplots_adjust(top=0.94, bottom=0.08, left=0.08, right=0.98)
 
 for ext in ["svg", "pdf", "png", "tiff"]:
@@ -240,6 +258,18 @@ for ext in ["svg", "pdf", "png", "tiff"]:
     else:
         fig.savefig(f"{PREFIX}.{ext}", bbox_inches="tight")
 plt.close(fig)
+
+# Flatten the TIFF to RGB for reliable journal production handling.
+tiff_path = Path(f"{PREFIX}.tiff")
+flattened = None
+with Image.open(tiff_path) as tiff_image:
+    if tiff_image.mode != "RGB":
+        rgba = tiff_image.convert("RGBA")
+        flattened = Image.new("RGB", rgba.size, "white")
+        flattened.paste(rgba, mask=rgba.getchannel("A"))
+if flattened is not None:
+    rgb_tiff_path = tiff_path.with_name(f"{tiff_path.stem}.rgb.tiff")
+    flattened.save(rgb_tiff_path, dpi=(600, 600), compression="tiff_lzw")
 
 legend = f"""# Main Figure 1. Signature definition and robustness audit
 

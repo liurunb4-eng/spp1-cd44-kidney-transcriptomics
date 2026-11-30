@@ -11,6 +11,9 @@ sm <- read_csv(file.path(root, "results", "injury_remodeling_state_map.csv"), sh
 stopifnot(nrow(s) == 7L, n_distinct(s$species) == 3L)
 stopifnot(all(s$cliffs_delta > 0), all(abs(s$cliffs_delta) <= 1))
 stopifnot(ss$positive_datasets == 7L, ss$sign_test_one_sided_p < 0.01)
+stopifnot(ss$n_studies == 5L)
+stopifnot(abs(ss$leave_one_study_out_median_min - 0.933333333333333) < 1e-12)
+stopifnot(abs(ss$leave_one_study_out_median_max - 1) < 1e-12)
 stopifnot(nrow(sm) == 9L, all(is.finite(sm$injury_delta)), all(is.finite(sm$remodeling_delta)))
 stopifnot(all(c("joint induction", "joint attenuation") %in% sm$quadrant))
 

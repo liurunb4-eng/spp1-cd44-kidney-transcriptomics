@@ -27,16 +27,24 @@ synthesis <- effects |>
   filter(dataset %in% disease_datasets, score_name == "common9", transform == "z", endpoint_type == "binary") |>
   left_join(labels, by = "dataset") |>
   transmute(dataset, display_label, species, context, n_reference, n_contrast,
-            cliffs_delta = raw_effect, ci_low, ci_high, p_value)
+            cliffs_delta = raw_effect, ci_low, ci_high, p_value) |>
+  mutate(
+    study = case_when(
+      grepl("^GSE216376_", dataset) ~ "GSE216376",
+      grepl("^GSE303653_", dataset) ~ "GSE303653",
+      TRUE ~ sub("_.*$", "", dataset)
+    )
+  )
 
 if (nrow(synthesis) != length(disease_datasets)) stop("Missing disease endpoints from synthesis")
 
-loo_medians <- vapply(synthesis$dataset, function(ds) {
-  median(synthesis$cliffs_delta[synthesis$dataset != ds], na.rm = TRUE)
+loo_medians <- vapply(unique(synthesis$study), function(study_id) {
+  median(synthesis$cliffs_delta[synthesis$study != study_id], na.rm = TRUE)
 }, numeric(1))
 
 synthesis_summary <- tibble(
   n_datasets = nrow(synthesis),
+  n_studies = n_distinct(synthesis$study),
   n_species = n_distinct(synthesis$species),
   positive_datasets = sum(synthesis$cliffs_delta > 0),
   median_cliffs_delta = median(synthesis$cliffs_delta),
@@ -46,8 +54,8 @@ synthesis_summary <- tibble(
   max_effect = max(synthesis$cliffs_delta),
   sign_test_one_sided_p = binom.test(sum(synthesis$cliffs_delta > 0), nrow(synthesis), p = 0.5,
                                      alternative = "greater")$p.value,
-  leave_one_dataset_out_median_min = min(loo_medians),
-  leave_one_dataset_out_median_max = max(loo_medians)
+  leave_one_study_out_median_min = min(loo_medians),
+  leave_one_study_out_median_max = max(loo_medians)
 )
 
 species_summary <- synthesis |>
